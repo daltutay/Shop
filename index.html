@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Товары из Китая</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#f6f5f2;color:#1c1c1c}
+header{background:#c8302b;color:#fff;padding:28px 16px;text-align:center}
+header p{margin-top:6px;opacity:.9}
+main{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.card{background:#fff;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pic{aspect-ratio:1;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:56px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.card h2{font-size:15px}
+.card p{font-size:13px;color:#666;flex:1}
+.price{font-weight:700;font-size:18px}
+button{border:0;border-radius:10px;padding:12px;background:#c8302b;color:#fff;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,380px);margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:flex;flex-direction:column;gap:10px}
+input,textarea{padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;font-size:16px;width:100%}
+.ghost{background:none;color:#666}
+.hp{position:absolute;left:-9999px}
+footer{text-align:center;padding:24px;color:#777;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Товары из Китая</h1>
+  <p>Доставка по Кыргызстану</p>
+</header>
+<main id="list"></main>
+<footer>После заказа мы перезвоним для подтверждения</footer>
+
+<dialog id="dlg">
+  <form id="form">
+    <h3 id="item"></h3>
+    <input name="name" placeholder="Ваше имя" required maxlength="60">
+    <input name="phone" type="tel" placeholder="Телефон, например 0700 123 456" required minlength="9" maxlength="20">
+    <input name="address" placeholder="Город и адрес" required maxlength="150">
+    <input name="qty" type="number" min="1" max="20" value="1" required aria-label="Количество">
+    <textarea name="comment" placeholder="Комментарий (необязательно)" maxlength="300"></textarea>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off">
+    <button id="send">Отправить заказ</button>
+    <button type="button" class="ghost" onclick="dlg.close()">Закрыть</button>
+    <p id="status" role="status"></p>
+  </form>
+</dialog>
+
+<script>
+const ORDER_URL = "https://script.google.com/macros/s/AKfycbyNu8uaCSCyHJPyEDjSQ0QAgc-iWfD24Ml8NiLgysn1ZmGpRFa2HVsmZWL_KJNvej4/exec";
+
+// Ваши товары. photo: ссылка на фото или имя файла, например "lamp.jpg"
+const PRODUCTS = [
+  {name:"Беспроводные наушники", desc:"Bluetooth, с зарядным кейсом", price:1200, emoji:"🎧", photo:""},
+  {name:"LED-лампа для комнаты", desc:"Разные цвета, пульт", price:750, emoji:"💡", photo:""},
+  {name:"Портативный блендер", desc:"Заряжается от USB", price:1100, emoji:"🥤", photo:""},
+  {name:"Смарт-часы", desc:"Шаги, пульс, уведомления", price:1800, emoji:"⌚", photo:""}
+];
+
+const list = document.getElementById("list"), dlg = document.getElementById("dlg"),
+      form = document.getElementById("form"), statusEl = document.getElementById("status"),
+      send = document.getElementById("send");
+let current;
+
+PRODUCTS.forEach(p => {
+  const c = document.createElement("div");
+  c.className = "card";
+  c.innerHTML = `<div class="pic">${p.photo ? `<img src="${p.photo}" alt="${p.name}">` : p.emoji}</div>
+    <h2>${p.name}</h2><p>${p.desc}</p><div class="price">${p.price} сом</div><button>Заказать</button>`;
+  c.querySelector("button").onclick = () => {
+    current = p; form.reset(); statusEl.textContent = ""; send.disabled = false;
+    document.getElementById("item").textContent = `${p.name}, ${p.price} сом`;
+    dlg.showModal();
+  };
+  list.appendChild(c);
+});
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  data.product = current.name;
+  data.price = current.price;
+  send.disabled = true;
+  statusEl.textContent = "Отправляем...";
+  try {
+    const r = await fetch(ORDER_URL, {method:"POST", body:JSON.stringify(data)});
+    const res = await r.json();
+    if (!res.ok) throw new Error();
+    statusEl.textContent = "Заказ принят! Мы скоро позвоним.";
+  } catch {
+    statusEl.textContent = "Не удалось отправить. Попробуйте ещё раз.";
+    send.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
